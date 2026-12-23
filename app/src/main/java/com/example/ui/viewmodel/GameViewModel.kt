@@ -834,6 +834,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         saveProfileState(p.copy(powerUpInventory = inv))
     }
 
+    // ---- REWARDED AD GRANTS ----
+
+    fun grantRewardedCoins(amount: Int = 100) {
+        val p = _profile.value
+        saveProfileState(p.copy(coins = p.coins + amount))
+        _gameState.update { it.copy(coinsEarnedThisRun = it.coinsEarnedThisRun + amount) }
+        sound.play(SoundEffect.REWARD_CELEBRATION)
+        spawnConfettiBurst()
+        setMascot(MascotMood.EXCITED, "Reward earned: +$amount Coins!")
+    }
+
+    fun grantFreeRescue() {
+        val st = _gameState.value
+        val (grid, cleared) = BlockPuzzleEngine.applyRescueCenter(st.cells)
+        if (!_settings.value.reducedMotion) spawnClearParticles(cleared, st.gridSize, BlockColor.CYAN, false)
+        _gameState.value = st.copy(
+            cells = grid,
+            isGameOver = false,
+            flashAlpha = 0.35f,
+            shakeIntensity = 10f
+        )
+        sound.play(SoundEffect.BOMB_EXPLODE)
+        setMascot(MascotMood.EXCITED, "Free Ad Rescue! Back in action!")
+        startGameTimer()
+    }
+
+    fun notifyAdUnavailable() {
+        setMascot(MascotMood.THINKING, "Ad is still loading — try again in a moment!")
+    }
+
     // ---- QUESTS / STREAK / PHOTO PUZZLE ----
 
     fun claimDailyStreakReward() {

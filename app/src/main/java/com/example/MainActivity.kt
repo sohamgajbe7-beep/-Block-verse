@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ads.AdMobManager
 import com.example.data.AppScreen
 import com.example.data.LocalGameStore
 import com.example.data.MascotOutfit
@@ -44,14 +45,20 @@ import com.example.ui.viewmodel.GameViewModel
 
 class MainActivity : ComponentActivity() {
     private lateinit var gameViewModel: GameViewModel
+    private lateinit var adMobManager: AdMobManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         gameViewModel = ViewModelProvider(this)[GameViewModel::class.java]
+        adMobManager = AdMobManager(applicationContext).also { it.initialize() }
 
         setContent {
-            BlockverseApp(viewModel = gameViewModel)
+            BlockverseApp(
+                viewModel = gameViewModel,
+                activity = this,
+                adMobManager = adMobManager
+            )
         }
     }
 
@@ -67,7 +74,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun BlockverseApp(viewModel: GameViewModel) {
+fun BlockverseApp(
+    viewModel: GameViewModel,
+    activity: ComponentActivity,
+    adMobManager: AdMobManager
+) {
     val screen by viewModel.screen.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -81,6 +92,7 @@ fun BlockverseApp(viewModel: GameViewModel) {
     val floatingTexts by viewModel.floatingTexts.collectAsStateWithLifecycle()
     val leaderboard by viewModel.leaderboard.collectAsStateWithLifecycle()
     val achievementToast by viewModel.achievementToast.collectAsStateWithLifecycle()
+    val rewardedReady by adMobManager.isRewardedReady.collectAsStateWithLifecycle()
 
     val visualTheme = VisualTheme.entries.find { it.id == profile.selectedThemeId } ?: VisualTheme.ELECTRIC_NEON
     val skin = SkinStyle.entries.find { it.id == profile.selectedSkinId } ?: SkinStyle.GLOSSY_3D
@@ -134,7 +146,22 @@ fun BlockverseApp(viewModel: GameViewModel) {
                     mascotMessage = mascotMessage,
                     particles = particles,
                     floatingTexts = floatingTexts,
-                    onBack = { viewModel.goHome() },
+                    rewardedReady = rewardedReady,
+                    onBack = {
+                        val roundEnded = gameState.isGameOver || gameState.isLevelWon
+                        if (roundEnded) {
+                            adMobManager.showInterstitialIfEligible(
+                                activity = activity,
+                                onAdOpened = { viewModel.onAppPause() },
+                                onComplete = {
+                                    viewModel.onAppResume()
+                                    viewModel.goHome()
+                                }
+                            )
+                        } else {
+                            viewModel.goHome()
+                        }
+                    },
                     onPickup = { viewModel.pickupSfx() },
                     onPlace = { idx, r, c -> viewModel.tryPlacePiece(idx, r, c) },
                     onPowerUp = { viewModel.activatePowerUp(it) },
@@ -142,12 +169,46 @@ fun BlockverseApp(viewModel: GameViewModel) {
                     onHint = { viewModel.requestHint() },
                     onTogglePause = { viewModel.togglePause() },
                     onToggleMute = { viewModel.toggleMute() },
-                    onRestart = { viewModel.restartCurrentMode() },
+                    onRestart = {
+                        adMobManager.showInterstitialIfEligible(
+                            activity = activity,
+                            onAdOpened = { viewModel.onAppPause() },
+                            onComplete = {
+                                viewModel.onAppResume()
+                                viewModel.restartCurrentMode()
+                            }
+                        )
+                    },
                     onNextAdventureLevel = {
                         val next = ((gameState.levelDef?.levelNumber ?: 1) + 1).coerceAtMost(1200)
-                        viewModel.startAdventureLevel(next)
+                        adMobManager.showInterstitialIfEligible(
+                            activity = activity,
+                            onAdOpened = { viewModel.onAppPause() },
+                            onComplete = {
+                                viewModel.onAppResume()
+                                viewModel.startAdventureLevel(next)
+                            }
+                        )
                     },
-                    onShareScore = { headline, sc, cb, ln -> viewModel.shareScoreText(headline, sc, cb, ln) }
+                    onShareScore = { headline, sc, cb, ln -> viewModel.shareScoreText(headline, sc, cb, ln) },
+                    onWatchAdForRescue = {
+                        adMobManager.showRewarded(
+                            activity = activity,
+                            onAdOpened = { viewModel.onAppPause() },
+                            onRewardEarned = { viewModel.grantFreeRescue() },
+                            onClosed = { viewModel.onAppResume() },
+                            onUnavailable = { viewModel.notifyAdUnavailable() }
+                        )
+                    },
+                    onWatchAdForCoins = {
+                        adMobManager.showRewarded(
+                            activity = activity,
+                            onAdOpened = { viewModel.onAppPause() },
+                            onRewardEarned = { viewModel.grantRewardedCoins(100) },
+                            onClosed = { viewModel.onAppResume() },
+                            onUnavailable = { viewModel.notifyAdUnavailable() }
+                        )
+                    }
                 )
 
                 AppScreen.ADVENTURE_MAP -> AdventureMapScreen(
@@ -186,12 +247,22 @@ fun BlockverseApp(viewModel: GameViewModel) {
 
                 AppScreen.SHOP -> ShopCustomizationScreen(
                     profile = profile,
+                    rewardedReady = rewardedReady,
                     onBack = { viewModel.navigateBack() },
                     onTheme = { viewModel.buyOrEquipTheme(it) },
                     onSkin = { viewModel.buyOrEquipSkin(it) },
                     onOutfit = { viewModel.buyOrEquipOutfit(it) },
                     onAvatar = { viewModel.buyOrEquipAvatar(it) },
-                    onBuyPowerUp = { viewModel.buyPowerUp(it) }
+                    onBuyPowerUp = { viewModel.buyPowerUp(it) },
+                    onWatchAdForCoins = {
+                        adMobManager.showRewarded(
+                            activity = activity,
+                            onAdOpened = { viewModel.onAppPause() },
+                            onRewardEarned = { viewModel.grantRewardedCoins(100) },
+                            onClosed = { viewModel.onAppResume() },
+                            onUnavailable = { viewModel.notifyAdUnavailable() }
+                        )
+                    }
                 )
 
                 AppScreen.LEADERBOARD -> LeaderboardScreen(

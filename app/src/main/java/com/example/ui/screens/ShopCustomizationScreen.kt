@@ -18,9 +18,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,7 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.ads.BannerAdView
 import com.example.data.BlockColor
 import com.example.data.MascotMood
 import com.example.data.MascotOutfit
@@ -55,12 +60,14 @@ import com.example.ui.theme.SolarYellow
 @Composable
 fun ShopCustomizationScreen(
     profile: PlayerProfile,
+    rewardedReady: Boolean = false,
     onBack: () -> Unit,
     onTheme: (VisualTheme) -> Unit,
     onSkin: (SkinStyle) -> Unit,
     onOutfit: (MascotOutfit) -> Unit,
     onAvatar: (PlayerAvatar) -> Unit,
-    onBuyPowerUp: (PowerUpType) -> Unit
+    onBuyPowerUp: (PowerUpType) -> Unit,
+    onWatchAdForCoins: () -> Unit = {}
 ) {
     var tab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Themes", "Skins", "Blocky", "Power-Ups")
@@ -73,7 +80,7 @@ fun ShopCustomizationScreen(
         ) {
             BlockverseTopBar(title = "Shop & Style", onBack = onBack, coins = profile.coins)
             Text(
-                text = "Earned coins only · Zero pay-to-win or real-money purchases",
+                text = "Earned coins & optional rewarded ads · Zero real-money purchases",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp)
@@ -96,10 +103,50 @@ fun ShopCustomizationScreen(
             }
 
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = SolarYellow.copy(alpha = 0.14f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.2.dp, SolarYellow.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayCircle,
+                                contentDescription = "Watch rewarded ad",
+                                tint = SolarYellow,
+                                modifier = Modifier.size(32.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Free +100 Coins", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    if (rewardedReady) "Watch a short optional video ad" else "Ad loading — tap to retry",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Button(
+                                onClick = onWatchAdForCoins,
+                                colors = ButtonDefaults.buttonColors(containerColor = SolarYellow, contentColor = ElectricNavyDeep),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.height(48.dp).testTag("shop_rewarded_ad_button")
+                            ) {
+                                Text("Watch Ad", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
                 when (tab) {
                     0 -> items(VisualTheme.entries) { theme ->
                         val owned = theme.id in profile.unlockedThemeIds
@@ -197,6 +244,8 @@ fun ShopCustomizationScreen(
                     }
                 }
             }
+
+            BannerAdView(modifier = Modifier.padding(bottom = 4.dp))
         }
     }
 }

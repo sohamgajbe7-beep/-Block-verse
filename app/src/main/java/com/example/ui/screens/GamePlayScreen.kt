@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
@@ -91,6 +92,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.ads.BannerAdView
 import com.example.data.ActiveGameState
 import com.example.data.FloatingTextFX
 import com.example.data.GameMode
@@ -136,6 +138,7 @@ fun GamePlayScreen(
     mascotMessage: String,
     particles: List<ParticleFX>,
     floatingTexts: List<FloatingTextFX>,
+    rewardedReady: Boolean = false,
     onBack: () -> Unit,
     onPickup: () -> Unit,
     onPlace: (Int, Int, Int) -> Boolean,
@@ -146,7 +149,9 @@ fun GamePlayScreen(
     onToggleMute: () -> Unit,
     onRestart: () -> Unit,
     onNextAdventureLevel: () -> Unit,
-    onShareScore: (String, Int, Int, Int) -> Unit
+    onShareScore: (String, Int, Int, Int) -> Unit,
+    onWatchAdForRescue: () -> Unit = {},
+    onWatchAdForCoins: () -> Unit = {}
 ) {
     val tokens = LocalVisualThemeTokens.current
     val cb = LocalColorBlindMode.current
@@ -672,6 +677,9 @@ fun GamePlayScreen(
                         }
                     }
                 }
+
+                // Anchored AdMob Banner Ad below the power-up dock
+                BannerAdView(modifier = Modifier.testTag("game_banner_ad"))
             }
 
             // Floating Dragged Piece Rendered Above Everything (offset above finger using shared formula!)
@@ -793,6 +801,19 @@ fun GamePlayScreen(
                                 EndStat("Coins", "+${state.coinsEarnedThisRun}", SolarYellow)
                                 EndStat("XP", "+${state.xpEarnedThisRun}", EmeraldPulse)
                             }
+                            Button(
+                                onClick = onWatchAdForCoins,
+                                colors = ButtonDefaults.buttonColors(containerColor = SolarYellow, contentColor = ElectricNavyDeep),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("win_rewarded_coins_button")
+                            ) {
+                                Icon(Icons.Rounded.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    if (rewardedReady) "Watch Ad: +100 Bonus Coins" else "Bonus Ad (+100 Coins)",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
                             if (state.mode == GameMode.ADVENTURE) {
                                 Button(
                                     onClick = onNextAdventureLevel,
@@ -853,6 +874,19 @@ fun GamePlayScreen(
                                 EndStat("Lines", "${state.linesCleared}", ElectricCyan)
                             }
                             if (state.mode != GameMode.TIME_ATTACK) {
+                                Button(
+                                    onClick = onWatchAdForRescue,
+                                    colors = ButtonDefaults.buttonColors(containerColor = SolarYellow, contentColor = ElectricNavyDeep),
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gameover_rewarded_rescue_button")
+                                ) {
+                                    Icon(Icons.Rounded.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        if (rewardedReady) "Watch Ad: Free Rescue" else "Free Rescue (Ad Loading)",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
                                 Button(
                                     onClick = { onPowerUp(PowerUpType.RESCUE) },
                                     colors = ButtonDefaults.buttonColors(containerColor = NeonViolet, contentColor = Color.White),

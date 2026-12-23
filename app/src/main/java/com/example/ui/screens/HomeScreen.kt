@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ads.BannerAdView
 import com.example.data.AppScreen
 import com.example.data.GameSettings
 import com.example.data.MascotMood
@@ -432,6 +433,12 @@ fun HomeScreen(
                             onClick = onShareChallenge
                         )
                     }
+                }
+
+                // Anchored Banner Ad inside scroll content above bottom nav bar
+                item {
+                    Spacer(Modifier.height(4.dp))
+                    BannerAdView(modifier = Modifier.testTag("home_banner_ad"))
                 }
             }
 
