@@ -1,0 +1,6 @@
+{
+  "name": "Blockverse 2026",
+  "description": "Think Fast. Place Smart. Rule the Blocks. A glossy 3D-style mobile block puzzle game with Blocky the mascot, 1000+ levels, special power-ups, photo puzzles, daily quests, and synthesized audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
